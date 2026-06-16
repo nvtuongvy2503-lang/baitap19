@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Memory Card Flip Game</title>
+    <style>
+        :root {
+            --primary-color: #4a90e2;
+            --bg-color: #f5f7fb;
+            --card-back: #2c3e50;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: Arial, sans-serif;
+            background-color: var(--bg-color);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        header { text-align: center; margin-bottom: 20px; }
+        .scoreboard { font-size: 1.2rem; font-weight: bold; color: #555; margin-bottom: 15px; }
+
+        /* Grid Layout: Tự động chia cột */
+        .game-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr); /* Mặc định Mobile: 2 cột */
+            gap: 15px;
+            max-width: 600px;
+            width: 100%;
+            perspective: 1000px; /* Tạo chiều sâu 3D */
+        }
+
+        /* Responsive sang Desktop */
+        @media (min-width: 768px) {
+            .game-grid {
+                grid-template-columns: repeat(4, 1fr); /* Desktop: 4 cột */
+            }
+        }
+
+        /* Thiết lập hiệu ứng lật bài 3D */
+        .card {
+            aspect-ratio: 3/4;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+        }
+
+        .card:hover { transform: scale(1.03); }
+        .card.flipped { transform: rotateY(180deg); }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden; /* Giấu mặt đối diện khi lật */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+
+        .card-back { background-color: var(--card-back); color: white; }
+        .card-back::after { content: "?"; font-size: 2rem; opacity: 0.5; }
+        .card-front { background-color: #fff; transform: rotateY(180deg); }
+
+        button {
+            margin-top: 20px; padding: 10px 25px; font-size: 1rem;
+            background-color: var(--primary-color); color: white;
+            border: none; border-radius: 5px; cursor: pointer;
+        }
+        button:hover { background-color: #357abd; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Memory Match Game</h1>
+        <div class="scoreboard">Lượt click: <span id="move-count">0</span></div>
+    </header>
+
+    <main class="game-grid" id="game-grid"></main>
+    <button onclick="resetGame()">Chơi lại</button>
+
+    <script>
+        // Mảng chứa 4 cặp icon (Tổng 8 thẻ)
+        const cardIcons = ['🍎', '🍌', '🍇', '🥑', '🍎', '🍌', '🍇', '🥑'];
+        let flippedCards = [];
+        let matchedCount = 0;
+        let moves = 0;
+        let isLockBoard = false;
+
+        const gameGrid = document.getElementById('game-grid');
+        const moveCountEl = document.getElementById('move-count');
+
+        // Hàm trộn bài ngẫu nhiên
+        function shuffle(array) {
+            return array.sort(() => Math.random() - 0.5);
+        }
+
+        // Hàm khởi tạo trò chơi
+        function initGame() {
+            gameGrid.innerHTML = '';
+            flippedCards = [];
+            matchedCount = 0;
+            moves = 0;
+            isLockBoard = false;
+            moveCountEl.textContent = moves;
+
+            const shuffledIcons = shuffle([...cardIcons]);
+
+            shuffledIcons.forEach((icon) => {
+                const card = document.createElement('div');
+                card.classList.add('card');
+                card.dataset.icon = icon;
+
+                card.innerHTML = `
+                    <div class="card-face card-back"></div>
+                    <div class="card-face card-front">${icon}</div>
+                `;
+
+                card.addEventListener('click', flipCard);
+                gameGrid.appendChild(card);
+            });
+        }
+
+        // Logic lật thẻ bài
+        function flipCard() {
+            if (isLockBoard) return;
+            if (this.classList.contains('flipped')) return;
+            if (flippedCards.length === 2) return;
+
+            this.classList.add('flipped');
+            flippedCards.push(this);
+            moves++;
+            moveCountEl.textContent = moves;
+
+            if (flippedCards.length === 2) {
+                checkMatch();
+            }
+        }
+
+        // Kiểm tra xem 2 thẻ có giống nhau không
+        function checkMatch() {
+            const [card1, card2] = flippedCards;
+            const isMatch = card1.dataset.icon === card2.dataset.icon;
+
+            if (isMatch) {
+                card1.removeEventListener('click', flipCard);
+                card2.removeEventListener('click', flipCard);
+                flippedCards = [];
+                matchedCount += 2;
+
+                if (matchedCount === cardIcons.length) {
+                    setTimeout(() => alert(`Chúc mừng bạn đã thắng sau ${moves} lượt click!`), 500);
+                }
+            } else {
+                isLockBoard = true;
+                setTimeout(() => {
+                    card1.classList.remove('flipped');
+                    card2.classList.remove('flipped');
+                    flippedCards = [];
+                    isLockBoard = false;
+                }, 1000);
+            }
+        }
+
+        function resetGame() { initGame(); }
+        initGame(); // Tự chạy khi mở trang
+    </script>
+</body>
+</html>
